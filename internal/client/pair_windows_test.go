@@ -60,10 +60,13 @@ func TestWindowsPair(t *testing.T) {
 		}
 	}
 	ps(`Add-PrinterPort -Name $env:PB_TARGET -PrinterHostAddress 127.0.0.1 -PortNumber ([int]$env:PB_OUT)`, "")
-	defer ps(`for ($i=0; $i -lt 15; $i++) {
-        try {Remove-PrinterPort -Name $env:PB_TARGET; break}
-        catch {if ($i -eq 14) {throw}; Start-Sleep -Milliseconds 800}
-    }`, "")
+	defer ps(`for ($i=0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 800
+        $tcp = Get-CimInstance Win32_TCPIPPrinterPort | Where-Object { $_.Name -eq $env:PB_TARGET }
+        if (!$tcp) {break}
+        try {$tcp | Remove-CimInstance} catch {if ($i -eq 19) {throw}}
+    }
+    if (Get-CimInstance Win32_TCPIPPrinterPort | Where-Object { $_.Name -eq $env:PB_TARGET }) {throw 'test sink still installed'}`, "")
 	ps(`Add-Printer -Name $env:PB_TARGET -PortName $env:PB_TARGET -DriverName 'Microsoft Print To PDF'`, "")
 	defer ps(`Remove-Printer -Name $env:PB_TARGET`, "")
 	r, err := relay.Open(t.TempDir(), token)

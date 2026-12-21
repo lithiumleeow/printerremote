@@ -16,16 +16,17 @@ try {
         }
         if ($p) {
             # The spooler can still hold a port briefly after Remove-Printer returns.
-            for ($attempt = 0; $attempt -lt 15; $attempt++) {
-                try {
-                    Remove-PrinterPort -Name $port
-                    break
-                } catch {
-                    if (!(Get-PrinterPort -Name $port -ErrorAction SilentlyContinue)) { break }
-                    if ($attempt -eq 14) { throw }
-                    Start-Sleep -Milliseconds 800
+            for ($attempt = 0; $attempt -lt 20; $attempt++) {
+                Start-Sleep -Milliseconds 800
+                $tcp = Get-CimInstance Win32_TCPIPPrinterPort | Where-Object { $_.Name -eq $port }
+                if (!$tcp) { break }
+                if ($tcp.HostAddress -ne '127.0.0.1' -or $tcp.Queue -ne $queue) { exit 32 }
+                if (Get-Printer | Where-Object { $_.PortName -eq $port }) { continue }
+                try { $tcp | Remove-CimInstance } catch {
+                    if ($attempt -eq 19) { throw }
                 }
             }
+            if (Get-CimInstance Win32_TCPIPPrinterPort | Where-Object { $_.Name -eq $port }) { exit 39 }
         }
         exit 0
     }

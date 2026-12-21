@@ -38,6 +38,7 @@ jobs:
       - name: Test Windows client
         run: go test ./internal/... ./cmd/client
       - name: Start a packaged Windows client from a directory with spaces
+        if: success() || failure()
         shell: powershell
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'PrintBridge smoke'

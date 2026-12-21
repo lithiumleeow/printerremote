@@ -61,7 +61,7 @@ try {
 	if ctx.Err() != nil {
 		return errors.New("操作超时，请检查系统打印队列")
 	}
-	messages := map[int]string{30: "无效安装参数", 31: "同名队列已存在且不属于印桥", 32: "端口配置不匹配，未改动系统队列", 33: "请先完成或取消该打印机的待处理作业", 34: "请在 Windows 功能中启用 Microsoft Print to PDF", 35: "无法创建本地 LPR 端口，请检查打印服务", 36: "无法创建打印机，请检查打印驱动及权限", 37: "无法管理队列，请检查 Print Spooler 服务", 38: "未获得管理员授权"}
+	messages := map[int]string{30: "无效安装参数", 31: "同名队列已存在且不属于印桥", 32: "端口配置不匹配，未改动系统队列", 33: "请先完成或取消该打印机的待处理作业", 34: "请在 Windows 功能中启用 Microsoft Print to PDF", 35: "无法创建本地 LPR 端口，请检查打印服务", 36: "无法创建打印机，请检查打印驱动及权限", 37: "无法管理队列，请检查 Print Spooler 服务", 38: "未获得管理员授权", 39: "队列已移除，Windows 仍占用端口。请稍后再次点击移除"}
 	if cmd.ProcessState != nil {
 		if msg := messages[cmd.ProcessState.ExitCode()]; msg != "" {
 			return fmt.Errorf("%s %.240s", msg, b)
