@@ -1,0 +1,33 @@
+name: Windows print integration
+on:
+  push:
+    branches: [windows-print]
+permissions:
+  contents: read
+jobs:
+  spooler:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Check Windows PDF printer
+        shell: powershell
+        run: |
+          Start-Service Spooler
+          if (!(Get-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction SilentlyContinue)) {
+            Enable-WindowsOptionalFeature -Online -FeatureName Printing-PrintToPDFServices-Features -All -NoRestart
+            Add-PrinterDriver -Name 'Microsoft Print To PDF'
+          }
+          Get-PrinterDriver | Select-Object Name
+      - name: Exercise Windows printer installation, rendering and removal
+        env:
+          PRINTBRIDGE_TEST_SPOOLER: '1'
+        run: go test -timeout 4m -v ./internal/printer -run TestWindowsSpooler
+      - name: Test Windows client
+        run: go test ./internal/... ./cmd/client
