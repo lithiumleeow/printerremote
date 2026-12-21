@@ -27,6 +27,9 @@ func TestOutboxRestart(t *testing.T) {
 	q := winqueue.Queue{DeviceID: b.cfg.ID, Printer: "Laser", Key: newID()[:24]}
 	q.Name = winqueue.Label(q.Printer, q.Key)
 	cfg := config{Settings: Settings{URL: srv.URL, Name: "A"}, Token: token, Secret: secret}
+	if err = a.save(cfg); err != nil {
+		t.Fatal(err)
+	}
 	a.cfg.Queues = []winqueue.Queue{q}
 	if err = a.save(cfg); err != nil {
 		t.Fatal(err)
