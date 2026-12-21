@@ -237,26 +237,7 @@ func (a *Agent) enqueue(key, title string, pdf []byte) error {
 
 func (a *Agent) flushLoop(ctx context.Context, wake <-chan struct{}) {
 	for ctx.Err() == nil {
-		ids, err := a.pending()
-		if err == nil {
-			// Preserve arrival order on the local filesystem.
-			times := map[string]time.Time{}
-			for _, id := range ids {
-				if st, e := os.Stat(a.outboxFile(id)); e == nil {
-					times[id] = st.ModTime()
-				}
-			}
-			slices.SortStableFunc(ids, func(i, j string) int { return times[i].Compare(times[j]) })
-			for _, id := range ids {
-				if ctx.Err() != nil {
-					return
-				}
-				if e := a.forward(ctx, id); e != nil {
-					err = e
-					break
-				}
-			}
-		}
+		err := a.flushPending(ctx)
 		a.native.mu.Lock()
 		a.native.uploadErr = ""
 		if err != nil {
@@ -270,6 +251,39 @@ func (a *Agent) flushLoop(ctx context.Context, wake <-chan struct{}) {
 		case <-time.After(12 * time.Second):
 		}
 	}
+}
+
+// Only errors affecting the whole relay should stop unrelated queues.
+// Keep a rejected or expired job visible until its owner discards it.
+var errOutboxItem = errors.New("本机任务")
+
+func (a *Agent) flushPending(ctx context.Context) error {
+	ids, err := a.pending()
+	if err != nil {
+		return err
+	}
+	times := map[string]time.Time{}
+	for _, id := range ids {
+		if st, e := os.Stat(a.outboxFile(id)); e == nil {
+			times[id] = st.ModTime()
+		}
+	}
+	slices.SortStableFunc(ids, func(i, j string) int { return times[i].Compare(times[j]) })
+	var first error
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := a.forward(ctx, id); err != nil {
+			if first == nil {
+				first = err
+			}
+			if !errors.Is(err, errOutboxItem) {
+				return err
+			}
+		}
+	}
+	return first
 }
 
 func (a *Agent) forward(ctx context.Context, id string) error {
@@ -289,12 +303,23 @@ func (a *Agent) forward(ctx context.Context, id string) error {
 	}
 	var s protocol.Submission
 	if json.Unmarshal(b, &s) != nil || s.ID != id {
-		return fmt.Errorf("本机任务 %s 已损坏，请移除", id[:8])
+		return fmt.Errorf("%w %s 已损坏，请移除", errOutboxItem, id[:8])
 	}
 	if time.Since(time.Unix(s.CreatedAt, 0)) >= 24*time.Hour {
-		return fmt.Errorf("本机任务 %s 已过期，请移除后重新打印", id[:8])
+		return fmt.Errorf("%w %s 已过期，请核对打印记录后移除", errOutboxItem, id[:8])
 	}
 	if err = a.request(ctx, c, "POST", "jobs", s, nil); err != nil {
+		var problem *relayError
+		if errors.As(err, &problem) {
+			switch problem.status {
+			case 400, 404, 413, 422:
+				return fmt.Errorf("%w %s 暂未投递：%v", errOutboxItem, id[:8], err)
+			case 409:
+			// The relay might already have accepted this ID before a lost receipt.
+			default:
+				return err
+			}
+		}
 		var jobs []protocol.Job
 		if a.request(ctx, c, "GET", "jobs", nil, &jobs) != nil || !slices.ContainsFunc(jobs, func(j protocol.Job) bool { return j.ID == id && j.DeviceID == s.DeviceID && j.Printer == s.Printer }) {
 			return fmt.Errorf("任务 %s 未确认，稍后重试：%w", id[:8], err)

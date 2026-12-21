@@ -1,5 +1,6 @@
 name: Windows print integration
 on:
+  workflow_call:
   push:
     branches: [windows-print]
 permissions:
@@ -36,3 +37,21 @@ jobs:
         run: go test -timeout 4m -v ./internal/client -run TestWindowsPair
       - name: Test Windows client
         run: go test ./internal/... ./cmd/client
+      - name: Start a packaged Windows client from a directory with spaces
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'PrintBridge smoke'
+          $folder = Join-Path $dir 'clients/windows-amd64'
+          $null = New-Item $folder -ItemType Directory -Force
+          $exe = Join-Path $folder 'PrintBridge.exe'
+          go build -trimpath -o $exe ./cmd/client
+          if ($LASTEXITCODE -ne 0) {throw 'Windows build failed'}
+          Get-Content packaging/Start.cmd | Set-Content (Join-Path $dir Start.cmd) -Encoding ASCII
+          try {
+            & (Join-Path $dir Start.cmd) -no-browser
+            Start-Sleep -Seconds 3
+            $state = Invoke-RestMethod 'http://127.0.0.1:18630/api/state' -Headers @{'X-PrintBridge'='1'}
+            if (!$state.windows -or $state.windows.startupError -or $state.ipp) {throw 'Windows startup failed'}
+          } finally {
+            Get-Process PrintBridge -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process
+          }

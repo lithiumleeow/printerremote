@@ -57,6 +57,15 @@ func (a *Agent) refresh() {
 	a.local = list
 }
 
+type relayError struct {
+	status int
+	body   string
+}
+
+func (e *relayError) Error() string {
+	return fmt.Sprintf("中转服务返回 %d：%s", e.status, e.body)
+}
+
 func (a *Agent) request(ctx context.Context, c config, method, path string, in, out any) error {
 	if !c.Configured {
 		return errors.New("请先设置中转服务")
@@ -84,7 +93,7 @@ func (a *Agent) request(ctx context.Context, c config, method, path string, in, 
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, 512))
-		return fmt.Errorf("中转服务返回 %d：%s", res.StatusCode, strings.TrimSpace(string(raw)))
+		return &relayError{res.StatusCode, strings.TrimSpace(string(raw))}
 	}
 	if res.StatusCode == 204 && out != nil {
 		return io.EOF

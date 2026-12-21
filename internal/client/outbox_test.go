@@ -73,7 +73,23 @@ func TestOutboxRestart(t *testing.T) {
 	if err = b.heartbeat(ctx, b.cfg); err != nil {
 		t.Fatal(err)
 	}
-	if err = a.forward(ctx, ids[0]); err != nil {
+	// One invalid local file must not starve a healthy second job.
+	badID := newID()
+	badPath := a.outboxFile(badID)
+	if err = os.WriteFile(badPath, []byte("invalid"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	first := time.Now().Add(-time.Hour)
+	if err = os.Chtimes(badPath, first, first); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.flushPending(ctx); err == nil || !strings.Contains(err.Error(), badID[:8]) {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("healthy job was blocked")
+	}
+	if err = os.Remove(badPath); err != nil {
 		t.Fatal(err)
 	}
 	if err = os.WriteFile(file, raw, 0600); err != nil {

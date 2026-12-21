@@ -10,13 +10,9 @@ for arch in amd64 arm64; do
     build linux "$arch" "deploy/bin/relay-$arch" relay
 done
 if [ "${1:-}" = relay ]; then exit 0; fi
-for os in windows darwin linux; do
-    for arch in amd64 arm64; do
-        dest="dist/$os-$arch"
-        mkdir -p "$dest"
-        exe=PrintBridge
-        if [ "$os" = windows ]; then exe=PrintBridge.exe; fi
-        build "$os" "$arch" "$dest/$exe" client
-        echo "$dest/$exe"
-    done
+for arch in amd64 arm64; do
+    dest="dist/windows-$arch"
+    mkdir -p "$dest"
+    build windows "$arch" "$dest/PrintBridge.exe" client
+    echo "$dest/PrintBridge.exe"
 done
