@@ -104,18 +104,22 @@
         <button type="button" id="device" class="link" title="管理本机共享"><svg class="icon"><use href="#i-computer"/></svg><span></span></button>
       </div>
       <section class="card" id="windows" hidden>
-        <div class="pair">
-          <div>
-            <h2>Windows 系统打印机</h2>
-            <p class="note">添加后，在 Word、照片或浏览器中按 <kbd>Ctrl</kbd> + <kbd>P</kbd> 选择印桥。可关闭网页，请保持客户端运行。</p>
+        <div id="win-main">
+          <div id="win-options">
+            <h2>添加到 Windows 打印菜单</h2>
+            <p class="note">选择远程打印机，按系统提示授权一次。以后在 Word、照片或浏览器里按 <kbd>Ctrl</kbd> + <kbd>P</kbd>，选择“印桥”开头的打印机即可。</p>
+            <div id="win-select">
+              <button id="add-win" class="secondary" type="button">添加到 Windows</button>
+            </div>
+            <p id="win-target"></p>
           </div>
-          <button id="add-win" class="secondary" type="button">添加到 Windows</button>
+          <svg class="art" aria-hidden="true"><use href="#i-art"/></svg>
         </div>
-        <p id="win-target"></p>
         <p class="note" id="queue-progress" role="status" hidden>正在处理。如出现 Windows 权限提示，请核对并允许。</p>
         <div id="win-error" class="alert" role="alert" hidden></div>
         <div id="queue-error" class="alert" role="alert" hidden></div>
         <div id="win-list"></div>
+        <p class="note" id="win-help">可关闭网页。请保持两端的印桥程序运行，并在首次打印时核对接收端。</p>
       </section>
       <form id="composer" class="card">
         <div id="drop">
@@ -133,6 +137,7 @@
           </div>
         </div>
         <div id="options">
+          <div id="destination">
           <label for="dest">目标打印机</label>
           <div class="select">
             <svg class="icon"><use href="#i-print"/></svg>
@@ -140,6 +145,11 @@
             <svg class="icon"><use href="#i-down"/></svg>
           </div>
           <p id="dest-hint" class="note"></p>
+          </div>
+          <div id="pdf-options" hidden>
+            <h2>直接发送 PDF</h2>
+            <p id="pdf-dest" class="note"></p>
+          </div>
           <div class="pair qty">
             <label for="copies">打印份数</label>
             <div class="stepper">

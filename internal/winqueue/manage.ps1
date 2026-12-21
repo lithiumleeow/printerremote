@@ -14,7 +14,19 @@ try {
             if (Get-PrintJob -PrinterName $name) { exit 33 }
             Remove-Printer -Name $name
         }
-        if ($p) { Remove-PrinterPort -Name $port }
+        if ($p) {
+            # The spooler can still hold a port briefly after Remove-Printer returns.
+            for ($attempt = 0; $attempt -lt 15; $attempt++) {
+                try {
+                    Remove-PrinterPort -Name $port
+                    break
+                } catch {
+                    if (!(Get-PrinterPort -Name $port -ErrorAction SilentlyContinue)) { break }
+                    if ($attempt -eq 14) { throw }
+                    Start-Sleep -Milliseconds 800
+                }
+            }
+        }
         exit 0
     }
     if (!(Get-PrinterDriver -Name $driver -ErrorAction SilentlyContinue)) { exit 34 }

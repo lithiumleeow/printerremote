@@ -164,5 +164,28 @@ summary { color: var(--pine); font-weight: 500; }
 #add-win:enabled:hover {background:var(--green);}
 @media (max-width: 660px) {
   #windows {padding:18px;}
-  #windows > .pair {align-items:stretch;flex-direction:column;}
+
+}
+
+#win-main {display:grid; grid-template-columns:minmax(0, 1fr) 24%; gap:26px; align-items:center;}
+#win-main .art {width:100%;max-width:200px;justify-self:center;}
+#win-select {margin-top:16px;display:grid;grid-template-columns:minmax(0, 1fr) auto;gap:12px;align-items:center;}
+#win-select label {display:block;}
+#win-select #add-win {height:48px;}
+#win-select #dest-hint {margin-bottom:0;}
+#win-target:empty {display:none;}
+#win-help {margin-top:14px;}
+#win-list .pair > div {min-width:0;}
+#dashboard.native #pick .art {display:none;}
+#dashboard.native #pick::before {content:"PDF";padding:8px 12px;border-radius:9px;font-weight:700;color:var(--pine);background:var(--mint);}
+#dashboard.native #options {padding-top:0;}
+#dashboard.native .qty {margin:14px 0;}
+#dashboard.native #composer {padding:22px 26px;}
+#dashboard.native #drop {background:var(--paper);}
+#dashboard.native #drop.over {background:var(--mint);}
+@media(max-width:760px) {
+  #win-main {grid-template-columns:1fr;}
+  #win-main .art {display:none;}
+  #win-select {grid-template-columns:minmax(0, 1fr);}
+  #dashboard.native #composer {padding:18px;}
 }

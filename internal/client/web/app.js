@@ -165,7 +165,8 @@ function updateControls() {
   ippSettings(device?.id, printer);
   windowsPanel(device?.id, printer);
   $('copies').disabled = $('pick').disabled = $('remove').disabled = $('settings').disabled = $('device').disabled = busy;
-  dest.disabled = busy || empty;
+  dest.disabled = busy || empty || queueBusy;
+  if (queueBusy) $('settings').disabled = $('device').disabled = true;
   $('less').disabled = busy || copies <= 1;
   $('more').disabled = busy || copies >= 99;
   $('print').disabled = busy || !selectedFile || !state?.online || !device || !$('copies').validity.valid;
@@ -405,9 +406,15 @@ $('refresh').onclick = async () => {
 let queueBusy = false;
 let queueSnapshot;
 function windowsPanel(deviceId, printer) {
-  const win = state.windows;
+  const win = state?.windows;
   $('windows').hidden = !win;
   if (!win) return;
+  if ($('destination').parentNode !== $('win-select')) {
+    $('dashboard').classList.add('native');
+    $('win-select').prepend($('destination'));
+    $('pdf-options').hidden = false;
+  }
+  $('pdf-dest').textContent = deviceId ? '发送至 ' + $('dest').selectedOptions[0].textContent : '请先在上方选择目标打印机。';
   const labels = deviceLabels();
   const snapshot = JSON.stringify([win, deviceId, printer, state.online, queueBusy, [...labels]]);
   if (queueSnapshot === snapshot) return;
@@ -417,8 +424,7 @@ function windowsPanel(deviceId, printer) {
   const add = $('add-win');
   add.disabled = !allowed || queueBusy || !state.online || !!win.startupError;
   add.textContent = installed ? '检查并修复' : '添加到 Windows';
-  $('win-target').textContent = installed ? '已配置 · ' + installed.name
-    : allowed ? '将添加 ' + printer + ' · ' + labels.get(deviceId) : '请先在目标打印机中选择另一台电脑的打印机。';
+  $('win-target').textContent = deviceId && !allowed ? '添加系统打印机需要选择另一台电脑共享的实体打印机。' : '';
   add.onclick = () => queueAction({action:'add', deviceId, printer});
   showError('win-error', [win.startupError, win.printError, win.uploadError].filter(Boolean).join(' · '));
   $('queue-progress').hidden = !queueBusy;

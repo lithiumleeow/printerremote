@@ -30,6 +30,7 @@ jobs:
           PRINTBRIDGE_TEST_SPOOLER: '1'
         run: go test -timeout 4m -v ./internal/printer -run TestWindowsSpooler
       - name: Test two Windows clients through a TLS relay
+        if: success() || failure()
         env:
           PRINTBRIDGE_TEST_SPOOLER: "1"
         run: go test -timeout 4m -v ./internal/client -run TestWindowsPair
