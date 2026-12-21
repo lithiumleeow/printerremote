@@ -4,7 +4,7 @@ set "arch=amd64"
 if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "arch=arm64"
 if /i "%PROCESSOR_ARCHITEW6432%"=="ARM64" set "arch=arm64"
 set "PB_APP=%~dp0clients\windows-%arch%\PrintBridge.exe"
-echo PrintBridge - Start minimized at sign-in for this Windows user
+echo PrintBridge - Start in the system tray at sign-in for this Windows user
 echo [1] Enable   [2] Disable   [3] Cancel
 choice /c 123 /n
 if errorlevel 3 exit /b 0

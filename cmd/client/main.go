@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -44,7 +43,8 @@ func serve(l net.Listener, h http.Handler) {
 func main() {
 	dir, err := os.UserConfigDir()
 	if err != nil {
-		log.Fatal(err)
+		startupError(err)
+		return
 	}
 	folder := flag.String("config-dir", filepath.Join(dir, "PrintBridge"), "本机配置目录")
 	port := flag.Int("port", 18630, "本机网页端口")
@@ -55,18 +55,22 @@ func main() {
 	url := "http://" + addr + "/"
 	a, err := client.New(*folder)
 	if err != nil {
-		log.Fatal(err)
+		startupError(err)
+		return
 	}
 	l, err := net.Listen("tcp", addr)
 	if err != nil {
-		if !*headless && errors.Is(err, syscall.EADDRINUSE) {
-			openBrowser(url)
+		if errors.Is(err, syscall.EADDRINUSE) || (runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(10048))) {
+			if !*headless {
+				openBrowser(url)
+			}
+			return
 		}
-		log.Fatal(err)
+		startupError(err)
+		return
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	fmt.Printf("印桥 PrintBridge 1.1  |  %s\n保持程序运行以接收远程打印任务，按 Ctrl+C 退出。\n", url)
 	go a.Run(ctx)
 	go serve(l, a.Web(strconv.Itoa(*port)))
 	if runtime.GOOS == "windows" {
@@ -81,5 +85,5 @@ func main() {
 	if !*headless {
 		go openBrowser(url)
 	}
-	<-ctx.Done()
+	runDesktop(ctx, url)
 }

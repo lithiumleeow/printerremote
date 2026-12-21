@@ -1,10 +1,14 @@
-# 印桥 · PrintBridge 1.1 for Windows
+# 印桥 · PrintBridge 1.2 for Windows
 
 在电脑 A 的 Word、Excel、照片或浏览器里按 **Ctrl+P**，选择「印桥 - …」，用电脑 B 已安装的打印机打印。两台电脑可位于不同网络。客户端主动连接你自己的 HTTPS 中转服务，两端电脑和打印机均无需开放公网端口。
 
-**[下载 Windows 完整包](https://github.com/lithiumleeow/printerremote/releases/download/v1.1.0/PrintBridge-Windows-1.1.0.zip)** · [版本说明和校验文件](https://github.com/lithiumleeow/printerremote/releases/tag/v1.1.0) · [MIT 许可证](LICENSE)
+**[下载 Windows 完整包](https://github.com/lithiumleeow/printerremote/releases/download/v1.2.0/PrintBridge-Windows-1.2.0.zip)** · [版本说明和校验文件](https://github.com/lithiumleeow/printerremote/releases/tag/v1.2.0) · [MIT 许可证](LICENSE)
 
-本版只发布 Windows x64、ARM64 客户端，保留 Linux Docker 中转服务和单页测试 PDF。已部署 v1.0 的用户可沿用中转服务，建议两台电脑都退出旧程序再启动新版。原有 Windows 配置保留，**不要把配置文件从一台电脑复制到另一台**。
+## 从 1.1 升级，保留配置
+
+下载 **[Windows 客户端升级包](https://github.com/lithiumleeow/printerremote/releases/download/v1.2.0/PrintBridge-Update-1.2.0.zip)**。两台电脑可分别升级。等当前任务结束，关闭旧版印桥的命令行窗口，将压缩包里的 `clients` 文件夹复制到原来放 `Start.cmd` 的目录，合并并替换同名程序。用原来的 Windows 账号双击原来的 `Start.cmd`。不要解压成两层 `clients`。
+
+沿用 `%AppData%\PrintBridge` 里的配置、设备身份和待发队列，保留已有系统打印机和登录快捷方式。自定义了 `-config-dir` 的用户继续使用原启动参数。不要跨电脑复制配置。无需改动 Docker、反代或中转密钥。已有 v1.0 用户请用完整包。
 
 ## 一、两台电脑怎么用
 
@@ -12,7 +16,7 @@
 
 - 已有服务器请准备好服务地址和访问令牌。首次使用按下面第二节部署。
 - Windows 10/11 需要打印后台处理程序 Print Spooler、Windows PowerShell 5.1 及可用的打印驱动。发送端还需启用 **Microsoft Print to PDF**。按 Win+R，输入 `optionalfeatures` 即可查看该功能。
-- 将压缩包完整解压到固定目录，双击 `Start.cmd`。它会选择本机架构并最小化运行。也可直接启动 `clients/windows-amd64/PrintBridge.exe`（Intel 或 AMD）或 `clients/windows-arm64/PrintBridge.exe`（Windows on Arm）。构建未做 Windows 代码签名，请先核对来源和校验文件。
+- 将压缩包完整解压到固定目录，双击 `Start.cmd`。它会选择本机架构并启动托盘程序。也可直接启动 `clients/windows-amd64/PrintBridge.exe`（Intel 或 AMD）或 `clients/windows-arm64/PrintBridge.exe`（Windows on Arm）。构建未做 Windows 代码签名，请先核对来源和校验文件。
 
 ### 2. 电脑 B 共享实体打印机
 
@@ -26,9 +30,9 @@
 
 在应用里按 **Ctrl+P**，选择显示的「印桥 - 打印机名 - 编号」，先打印一页确认出纸。若应用已打开很久，可重新打开打印窗口以刷新列表。要反向打印，在 A 共享实体打印机，再在 B 添加即可。
 
-- **日常打印** 可以关闭网页，保留最小化的客户端窗口。应用负责文档排版，Windows 将打印结果自动生成 PDF 并交给印桥。无需手动导出或上传 Word、Excel 和图片源文件。接收电脑不需要安装 Office。
+- **日常打印** 可以关闭网页。印桥在 Windows 通知区域运行，不再常驻命令行窗口。单击绿色打印机图标打开设置，右键可管理自启或退出。若图标隐藏，请展开任务栏的上箭头。应用负责文档排版，Windows 将打印结果自动生成 PDF 并交给印桥。无需手动导出或上传 Word、Excel 和图片源文件。接收电脑不需要安装 Office。
 - **直接发送 PDF** 也可在网页选择非加密 PDF 和 1–99 份。原始 Word、Excel 和图片文件请用其应用的打印菜单。两条路径每个任务的 PDF 都不得超过 25 MiB。
-- **登录自启** 为可选功能。双击 `Login.cmd`，按 1 为当前用户添加登录后最小化运行的快捷方式，按 2 取消，按 3 退出。下次登录自动启动时不会打开网页。可以双击 `Start.cmd` 返回设置。关闭程序窗口、注销或休眠会中断接收。
+- **登录自启** 在托盘右键菜单中勾选或取消“登录时自动启动”。也可双击 `Login.cmd`，按 1 为当前用户添加登录快捷方式，按 2 取消，按 3 退出。下次登录自动启动时不会打开网页。可以双击 `Start.cmd` 返回设置。退出印桥、注销或休眠会中断接收。
 - **移除和修复** 可在网页检查并修复已有映射，或点“移除”删除对应的本机队列。请先处理未发送的任务。停止共享还需在 B 取消勾选并保存，同时检查已排队任务。卸载前请先移除映射和登录快捷方式，退出后再删除解压目录。
 
 ## 二、首次部署 Docker 中转服务
@@ -82,7 +86,7 @@ ssh -NT -L 127.0.0.1:18632:127.0.0.1:18632 user@your-server
 
 使用 `go test ./...` 和 `go vet ./...` 检查代码。Windows 集成测试只应在有管理员权限的隔离测试机上运行，详见 [Windows 测试工作流](.github/workflows/windows.yml)。
 
-本版本已在 Windows Server 2022 上用两个独立客户端、Windows 系统打印服务、TLS 中转和本机回环输出端口验证文字及图形打印。未在两台独立的 Windows 10/11 电脑、Office 实机、实际公网或实体打印机上验证。首次使用请先打印单页，核对实际输出。
+1.1 版打印流程已在 Windows Server 2022 上用两个独立客户端、Windows 系统打印服务、TLS 中转和本机回环输出端口验证文字及图形打印。未在两台独立的 Windows 10/11 电脑、Office 实机、实际公网或实体打印机上验证。首次使用请先打印单页，核对实际输出。
 
 ## 开源许可
 
