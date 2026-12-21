@@ -47,6 +47,7 @@ func (a *Agent) IPP() http.Handler {
 
 func (a *Agent) Web(port string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/windows", a.queueAPI)
 	dir, _ := fs.Sub(files, "web")
 	mux.Handle("GET /", http.FileServer(http.FS(dir)))
 	mux.HandleFunc("GET /api/state", a.state)
@@ -86,9 +87,12 @@ func (a *Agent) Web(port string) http.Handler {
 }
 
 func (a *Agent) save(next config) error {
+	a.native.manage.Lock()
+	defer a.native.manage.Unlock()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	next.ID = a.cfg.ID
+	next.Queues = a.cfg.Queues
 	if next.Token == "" {
 		if strings.TrimRight(strings.TrimSpace(next.URL), "/") != a.cfg.URL {
 			return errors.New("更换中转地址时须重新填写令牌")
@@ -100,6 +104,18 @@ func (a *Agent) save(next config) error {
 	}
 	if err := next.validate(); err != nil {
 		return err
+	}
+	if a.cfg.URL != next.URL && len(next.Queues) > 0 {
+		return errors.New("请先移除本机的印桥虚拟打印机，再更换中转地址")
+	}
+	if a.cfg.URL != next.URL || a.cfg.Secret != next.Secret {
+		pending, err := a.pending()
+		if err != nil {
+			return err
+		}
+		if len(pending) > 0 {
+			return errors.New("本机还有待发送任务，请先处理完再更改中转或密钥")
+		}
 	}
 	for _, p := range next.Printers {
 		if !slices.Contains(a.local, p) && !slices.Contains(a.cfg.Printers, p) {
@@ -139,7 +155,7 @@ func (a *Agent) state(w http.ResponseWriter, r *http.Request) {
 			status = err.Error()
 		}
 	}
-	sendJSON(w, map[string]any{"ipp": enabled, "config": c.Settings, "local": local, "printerError": msg, "online": c.Configured && status == "", "error": status, "devices": devices, "jobs": jobs})
+	sendJSON(w, map[string]any{"windows": a.windowsState(c), "ipp": enabled, "config": c.Settings, "local": local, "printerError": msg, "online": c.Configured && status == "", "error": status, "devices": devices, "jobs": jobs})
 }
 
 func (a *Agent) upload(w http.ResponseWriter, r *http.Request) {

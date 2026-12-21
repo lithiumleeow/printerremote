@@ -163,6 +163,7 @@ function updateControls() {
     : !device ? (selectedDestination ? '原打印机已停止共享，请重新选择。' : '请按设备名称选择要使用的打印机。')
     : online ? '设备在线' : '设备离线，任务将在队列中等待，最长 24 小时。';
   ippSettings(device?.id, printer);
+  windowsPanel(device?.id, printer);
   $('copies').disabled = $('pick').disabled = $('remove').disabled = $('settings').disabled = $('device').disabled = busy;
   dest.disabled = busy || empty;
   $('less').disabled = busy || copies <= 1;
@@ -400,4 +401,71 @@ $('refresh').onclick = async () => {
   $('refresh').disabled = false;
   if (state?.online) toast('打印记录已更新');
 };
+
+let queueBusy = false;
+let queueSnapshot;
+function windowsPanel(deviceId, printer) {
+  const win = state.windows;
+  $('windows').hidden = !win;
+  if (!win) return;
+  const labels = deviceLabels();
+  const snapshot = JSON.stringify([win, deviceId, printer, state.online, queueBusy, [...labels]]);
+  if (queueSnapshot === snapshot) return;
+  queueSnapshot = snapshot;
+  const installed = win.queues.find(q => q.deviceId === deviceId && q.printer === printer);
+  const allowed = deviceId && deviceId !== state.config.id && !printer.startsWith('印桥 - ');
+  const add = $('add-win');
+  add.disabled = !allowed || queueBusy || !state.online || !!win.startupError;
+  add.textContent = installed ? '检查并修复' : '添加到 Windows';
+  $('win-target').textContent = installed ? '已配置 · ' + installed.name
+    : allowed ? '将添加 ' + printer + ' · ' + labels.get(deviceId) : '请先在目标打印机中选择另一台电脑的打印机。';
+  add.onclick = () => queueAction({action:'add', deviceId, printer});
+  showError('win-error', [win.startupError, win.printError, win.uploadError].filter(Boolean).join(' · '));
+  $('queue-progress').hidden = !queueBusy;
+  const list = $('win-list');
+  list.replaceChildren();
+  for (const q of win.queues) {
+    const row = node('div', '', 'pair');
+    const info = node('div', q.name);
+    info.append(node('p', '接收端 · ' + (labels.get(q.deviceId) || q.deviceId.slice(0,8)), 'note'));
+    const remove = node('button', '移除', 'link');
+    remove.disabled = queueBusy;
+    remove.onclick = () => {
+      if (confirm('从本机移除 “' + q.name + '”？已发送的任务不会撤回。')) {
+        queueAction({action:'remove', deviceId:q.deviceId, printer:q.printer});
+      }
+    };
+    row.append(info, remove);
+    list.append(row);
+  }
+  for (const id of win.pending) {
+    const row = node('div', '', 'pair');
+    const sending = id === win.sending;
+    row.append(node('span', '本机任务 ' + id.slice(0,8) + (sending ? ' · 正在上传' : ' · 等待上传')));
+    const discard = node('button', '停止重试', 'link');
+    discard.disabled = sending || queueBusy;
+    discard.onclick = () => {
+      if (confirm('删除本机待发送副本？如果中转已经接收，请另外检查打印记录。')) queueAction({action:'discard', id});
+    };
+    row.append(discard);
+    list.append(row);
+  }
+}
+
+async function queueAction(body) {
+  if (queueBusy) return;
+  queueBusy = true;
+  showError('queue-error','');
+  updateControls();
+  try {
+    await api('windows', body);
+    toast(body.action === 'add' ? '已配置，可在应用内按 Ctrl+P 打印' : '操作完成');
+  } catch (err) { showError('queue-error', err.message); }
+  finally {
+    queueBusy = false;
+    updateControls();
+    await syncAfterChange();
+  }
+}
+
 refresh();

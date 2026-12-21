@@ -20,6 +20,7 @@ import (
 )
 
 type Agent struct {
+	native       windowsPrinting
 	ippEnabled   bool
 	dir          string
 	mu           sync.RWMutex

@@ -153,3 +153,16 @@ summary { color: var(--pine); font-weight: 500; }
   input:not([type=checkbox]), select { font-size: 16px; }
   .job { font-size: 13px; }
 }
+
+#windows { padding: 20px 26px; margin-bottom: 16px; border-color: #badccc; background: #f1f9f4; overflow-wrap: anywhere; }
+#windows h2 {font-size: 18px;}
+#windows kbd {font: inherit; font-size: 12px; font-weight: 600; color: var(--pine); padding: 0 4px; background: white; border: 1px solid #c9dfd6; border-bottom-width: 2px; border-radius: 4px;}
+#win-target {font-size:14px; color:var(--green); margin-top:12px;}
+#win-list .pair {border-top:1px solid #d7e7dc; margin-top:12px; padding-top:12px; font-size:14px;}
+#win-list button {flex:none;}
+#add-win {color:white; background:var(--pine); border:0; padding:12px 16px;}
+#add-win:enabled:hover {background:var(--green);}
+@media (max-width: 660px) {
+  #windows {padding:18px;}
+  #windows > .pair {align-items:stretch;flex-direction:column;}
+}

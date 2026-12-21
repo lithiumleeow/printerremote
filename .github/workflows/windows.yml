@@ -29,5 +29,9 @@ jobs:
         env:
           PRINTBRIDGE_TEST_SPOOLER: '1'
         run: go test -timeout 4m -v ./internal/printer -run TestWindowsSpooler
+      - name: Test two Windows clients through a TLS relay
+        env:
+          PRINTBRIDGE_TEST_SPOOLER: "1"
+        run: go test -timeout 4m -v ./internal/client -run TestWindowsPair
       - name: Test Windows client
         run: go test ./internal/... ./cmd/client

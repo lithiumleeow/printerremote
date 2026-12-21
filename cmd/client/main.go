@@ -66,10 +66,12 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	fmt.Printf("印桥 PrintBridge 1.0  |  %s\n保持程序运行以接收远程打印任务，按 Ctrl+C 退出。\n", url)
+	fmt.Printf("印桥 PrintBridge 1.1  |  %s\n保持程序运行以接收远程打印任务，按 Ctrl+C 退出。\n", url)
 	go a.Run(ctx)
 	go serve(l, a.Web(strconv.Itoa(*port)))
-	if !*noIPP {
+	if runtime.GOOS == "windows" {
+		a.StartWindows(ctx)
+	} else if !*noIPP {
 		if ipp, err := net.Listen("tcp", "127.0.0.1:18631"); err != nil {
 			log.Printf("IPP 未启动：%v", err)
 		} else {

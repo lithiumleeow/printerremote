@@ -13,6 +13,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"printbridge/internal/winqueue"
 )
 
 var idFormat = regexp.MustCompile("^[a-f0-9]{32}$")
@@ -33,6 +35,7 @@ type Settings struct {
 }
 
 type config struct {
+	Queues []winqueue.Queue `json:"queues,omitempty"`
 	Settings
 	Token  string `json:"token"`
 	Secret string `json:"secret"`
@@ -106,7 +109,11 @@ func persist(dir string, c config) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".config-")
+	return atomicWrite(dir, "config.json", b)
+}
+
+func atomicWrite(dir, name string, b []byte) error {
+	f, err := os.CreateTemp(dir, ".tmp-")
 	if err != nil {
 		return err
 	}
@@ -121,5 +128,5 @@ func persist(dir string, c config) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(f.Name(), filepath.Join(dir, "config.json"))
+	return os.Rename(f.Name(), filepath.Join(dir, name))
 }
