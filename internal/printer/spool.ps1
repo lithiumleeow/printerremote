@@ -6,7 +6,8 @@ $ProgressPreference = 'SilentlyContinue'
 try {
     Add-Type -AssemblyName System.Drawing
     if ($env:PB_ACTION -eq 'list') {
-        $names = @([System.Drawing.Printing.PrinterSettings]::InstalledPrinters)
+        $virtual = @(Get-Printer | Where-Object { $_.PortName -like 'PrintBridge_*' } | ForEach-Object { $_.Name })
+        $names = @([System.Drawing.Printing.PrinterSettings]::InstalledPrinters | Where-Object { $_ -notin $virtual -and !($_.StartsWith('印桥 - ')) })
         [Console]::Write((ConvertTo-Json -InputObject $names -Compress))
         exit 0
     }
@@ -20,6 +21,16 @@ try {
         $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and
         $_.GetParameters().Count -eq 1 -and
         $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+    } | Select-Object -First 1
+
+    # PowerShell 5.1 cannot select the non-generic WinRT overload by itself.
+    $asAction = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and !$_.IsGenericMethod -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'
+    } | Select-Object -First 1
+    $asStream = [System.IO.WindowsRuntimeStreamExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsStreamForRead' -and $_.GetParameters().Count -eq 1
     } | Select-Object -First 1
 
     function Wait-Result($operation, [Type] $type) {
@@ -70,9 +81,9 @@ try {
             $opts.DestinationWidth = [Math]::Max(1, [int]($page.Size.Width * $scale))
             $opts.DestinationHeight = [Math]::Max(1, [int]($page.Size.Height * $scale))
             $render = $page.RenderToStreamAsync($memory, $opts)
-            [System.WindowsRuntimeSystemExtensions]::AsTask($render).GetAwaiter().GetResult()
+            $null = $asAction.Invoke($null, @($render)).GetAwaiter().GetResult()
             $memory.Seek(0)
-            $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($memory)
+            $stream = $asStream.Invoke($null, @($memory))
             $image = [System.Drawing.Image]::FromStream($stream)
             # StandardPrintController's origin is the top left of the printable area.
             $area = $e.PageSettings.PrintableArea
