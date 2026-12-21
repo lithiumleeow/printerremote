@@ -2,6 +2,12 @@
 
 在电脑 A 选一个 PDF，交给电脑 B 已经安装好的打印机。两台电脑可以在不同网络，也可以互相共享。两端只需要能访问自己的 HTTPS 中转服务器，电脑和打印机无需开放公网端口。
 
+**[下载印桥 1.0 完整包](https://github.com/lithiumleeow/printerremote/releases/download/v1.0.0/PrintBridge-1.0.zip)** · [版本说明与 SHA-256 校验文件](https://github.com/lithiumleeow/printerremote/releases/tag/v1.0.0) · [MIT 许可证](LICENSE)
+
+完整包包含 Windows、macOS、Linux 的 amd64 和 arm64 客户端、Docker 中转服务和单页测试 PDF。三平台都可以通过本机网页发送 PDF，macOS 和 Linux 还可以接入系统打印菜单。
+
+从 GitHub 下载源码或克隆仓库后，需要先在项目根目录运行 `sh build.sh`。生成的客户端位于 `dist/`，中转程序位于 `deploy/bin/`。构建环境详见下文第五节。
+
 ## 一、部署中转服务
 
 准备一台有公网地址的 Linux 主机（x86-64 或 ARM64），安装 Docker Engine、Docker Compose v2、OpenSSL，准备指向这台机器的域名。确保 TCP 80 和 443 空闲并允许入站。如果有 AAAA 记录，IPv6 也须可达。
@@ -69,4 +75,4 @@ ssh -NT -L 127.0.0.1:18632:127.0.0.1:18632 user@your-server
 
 ## 开源许可
 
-项目采用 [MIT 许可证](LICENSE)。从源码构建后，可运行 `python3 release.py` 生成包含客户端和中转服务的发布包。
+项目采用 [MIT 许可证](LICENSE)。发行包附带 [Go 运行时及标准库许可](licenses/Go.txt)。从源码构建后，可运行 `python3 release.py` 生成包含客户端和中转服务的发布包。

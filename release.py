@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 out = Path(sys.argv[1] if len(sys.argv)>1 else "dist")
 out.mkdir(parents=True, exist_ok=True)
 payload = {}
-for doc in ("LICENSE","README.md","Test-Page.pdf"):
+for doc in ("LICENSE","licenses/Go.txt","README.md","Test-Page.pdf"):
     payload[doc]=Path(doc)
 for item in ("setup.sh","Dockerfile","compose.yaml","Caddyfile",".dockerignore","empty/.keep","bin/relay-amd64","bin/relay-arm64"):
     payload["deploy/"+item]=Path("deploy",item)
