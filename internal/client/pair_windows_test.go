@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http/httptest"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -19,7 +21,7 @@ import (
 )
 
 // Two clients, a TLS relay and two real Windows queues. A private local
-// file port is the sink so the test can never print on the default printer.
+// RAW loopback port is the sink so the test can never print on the default printer.
 func TestWindowsPair(t *testing.T) {
 	if os.Getenv("PRINTBRIDGE_TEST_SPOOLER") != "1" {
 		t.Skip("requires an isolated Windows print host")
@@ -27,18 +29,39 @@ func TestWindowsPair(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	dst := "PB_Test_" + newID()[:8]
-	file := filepath.Join(t.TempDir(), "output.pdf")
+	sink, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sink.Close()
+	port := strconv.Itoa(sink.Addr().(*net.TCPAddr).Port)
+	output := make(chan []byte, 1)
+	go func() {
+		for {
+			c, err := sink.Accept()
+			if err != nil {
+				return
+			}
+			c.SetDeadline(time.Now().Add(20 * time.Second))
+			data, _ := io.ReadAll(io.LimitReader(c, 25<<20))
+			c.Close()
+			if len(data) > 0 {
+				output <- data
+				return
+			}
+		}
+	}()
 	ps := func(code, src string) {
 		t.Helper()
 		cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'\n"+code)
-		cmd.Env = append(os.Environ(), "PB_TARGET="+dst, "PB_OUT="+file, "PB_SOURCE="+src)
+		cmd.Env = append(os.Environ(), "PB_TARGET="+dst, "PB_OUT="+port, "PB_SOURCE="+src)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("PowerShell: %v %s", err, out)
 		}
 	}
-	ps(`Add-PrinterPort -Name $env:PB_OUT`, "")
-	defer ps(`Remove-PrinterPort -Name $env:PB_OUT`, "")
-	ps(`Add-Printer -Name $env:PB_TARGET -PortName $env:PB_OUT -DriverName 'Microsoft Print To PDF'`, "")
+	ps(`Add-PrinterPort -Name $env:PB_TARGET -PrinterHostAddress 127.0.0.1 -PortNumber ([int]$env:PB_OUT)`, "")
+	defer ps(`Remove-PrinterPort -Name $env:PB_TARGET`, "")
+	ps(`Add-Printer -Name $env:PB_TARGET -PortName $env:PB_TARGET -DriverName 'Microsoft Print To PDF'`, "")
 	defer ps(`Remove-Printer -Name $env:PB_TARGET`, "")
 	r, err := relay.Open(t.TempDir(), token)
 	if err != nil {
@@ -102,6 +125,7 @@ func TestWindowsPair(t *testing.T) {
 	go func() { defer close(done); receiver.receiver(run) }()
 	defer func() { stop(); <-done }()
 	var jobs []protocol.Job
+	var b []byte
 	for i := 0; i < 75; i++ {
 		time.Sleep(time.Second)
 		if err = sender.request(ctx, sender.current(), "GET", "jobs", nil, &jobs); err != nil {
@@ -114,7 +138,11 @@ func TestWindowsPair(t *testing.T) {
 			if jobs[0].Status == "failed" {
 				t.Fatal(jobs[0].Message)
 			}
-			if b, e := os.ReadFile(file); e == nil && bytes.HasPrefix(b, []byte("%PDF-")) && bytes.Contains(b, []byte("%%EOF")) && jobs[0].Status == "submitted" && jobs[0].Printer == dst {
+			select {
+			case b = <-output:
+			default:
+			}
+			if bytes.HasPrefix(b, []byte("%PDF-")) && bytes.Contains(b, []byte("%%EOF")) && jobs[0].Status == "submitted" && jobs[0].Printer == dst {
 				t.Logf("Windows application -> virtual queue -> encrypted TLS relay -> Windows destination: %d bytes, one job", len(b))
 				return
 			}
