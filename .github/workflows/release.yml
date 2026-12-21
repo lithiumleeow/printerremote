@@ -1,0 +1,43 @@
+name: Publish PrintBridge 1.0.0
+
+on:
+  push:
+    tags: ['v1.0.0']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'lithiumleeow/printerremote'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Test and compile
+        run: |
+          go test -race ./...
+          go vet ./...
+          sh build.sh
+      - name: Assemble release files
+        run: |
+          python3 release.py dist
+          git archive --format=zip --prefix=PrintBridge/ -o dist/PrintBridge-source.zip HEAD
+          cd dist
+          sha256sum PrintBridge-1.0.zip PrintBridge-source.zip > SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --title '印桥 PrintBridge 1.0.0' \
+            --notes-file .github/release-v1.0.0.md \
+            dist/PrintBridge-1.0.zip dist/PrintBridge-source.zip dist/SHA256SUMS.txt
