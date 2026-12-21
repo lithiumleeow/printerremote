@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>印桥 · PrintBridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></symbol>
+    <symbol id="i-computer" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0-1.6 7M20 4v6h-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v5l3 2"/></symbol>
+    <symbol id="i-art" viewBox="0 0 300 158">
+      <ellipse cx="146" cy="135" rx="111" ry="9" fill="#173631" opacity=".13"/>
+      <g stroke="#143f37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m85 61 12-30h107l11 30" fill="#469e81"/>
+        <path d="M99 63V11h85l16 16v36" fill="#fffef4"/>
+        <path d="M184 11v16h16" fill="#b9e4cc"/>
+        <path d="M114 29h38m-38 11h65" stroke="#74ae96" stroke-width="4"/>
+        <path d="M65 82V62q0-8 9-8h149q9 0 9 8v20" fill="#a2dfc1"/>
+        <rect x="58" y="67" width="181" height="59" rx="12" fill="#69c6a3"/>
+        <path d="M59 99h179v15q0 11-11 11H71q-12 0-12-11Z" fill="#449379"/>
+        <rect x="81" y="91" width="135" height="22" rx="6" fill="#195448"/>
+        <circle cx="217" cy="80" r="4" fill="#fada79"/>
+        <path d="M201 80h3"/>
+        <path d="M96 101h105q0 25 16 39H108q-12-14-12-39Z" fill="#fffef4"/>
+        <path d="M113 113h66m-62 10h42" stroke="#74ae96" stroke-width="3"/>
+        <path fill="#fada79" d="M47 29q1 14 13 14-12 1-13 14-1-13-13-14 12-1 13-14Zm201 76q2 10 11 10-9 1-11 11-1-10-10-11 9 0 10-10Z"/>
+        <path d="M31 84h10m-5-5v10m211-55h12m-6-6v12" stroke="currentColor" stroke-width="3"/>
+      </g>
+    </symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 42 42" width="40" height="40">
+        <rect width="42" height="42" rx="12" fill="#14584a"/>
+        <path d="M8 30V19q13-17 26 0v11M15 30v-9q6-7 12 0v9M6 30h30" stroke="#cbf3d7" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      印桥 <span>PrintBridge</span>
+    </div>
+    <div class="actions" id="header-actions" hidden>
+      <div class="status" id="connection" role="status">连接中</div>
+      <button type="button" class="secondary" id="settings"><svg class="icon"><use href="#i-settings"/></svg>设置</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <p id="loading" role="status">正在连接本机客户端…</p>
+    <div id="error" class="alert" role="alert" hidden></div>
+    <section id="setup" class="card setup" hidden>
+      <aside>
+        <div>
+          <div id="intro-label">PRINTBRIDGE</div>
+          <h1 id="setup-title">连接两台电脑</h1>
+          <p id="setup-info">在两台电脑上填写相同的中转地址、令牌和文件密钥，再在连接打印机的电脑上勾选要共享的打印机。</p>
+        </div>
+        <svg class="art" aria-hidden="true"><use href="#i-art"/></svg>
+        <p class="aside-note"><svg class="icon"><use href="#i-lock"/></svg>文件在本机加密，对端解密。请单独保管文件密钥。</p>
+      </aside>
+      <form id="config">
+        <fieldset id="fields">
+          <div class="panel-header"><h2>中转服务</h2>
+            <button type="button" id="close" class="square" aria-label="关闭设置" hidden><svg class="icon"><use href="#i-close"/></svg></button>
+          </div>
+          <label for="url">服务地址</label>
+          <input id="url" type="url" placeholder="https://print.example.com" required autocomplete="off" spellcheck="false">
+          <label for="token">访问令牌</label>
+          <div class="box">
+            <input id="token" type="password" placeholder="中转服务的 RELAY_TOKEN" minlength="24" maxlength="512" autocomplete="new-password" spellcheck="false">
+            <button type="button" class="square reveal" aria-label="显示访问令牌" aria-controls="token" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
+          </div>
+          <div class="pair"><label for="secret">文件密钥</label><button class="link" id="generate" type="button">随机生成</button></div>
+          <div class="box">
+            <input id="secret" maxlength="512" type="password" placeholder="两台电脑共用，至少 16 位" minlength="16" autocomplete="new-password" spellcheck="false">
+            <button type="button" class="square reveal" aria-label="显示文件密钥" aria-controls="secret" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
+            <button type="button" class="square" id="copy" aria-label="复制文件密钥" title="复制文件密钥"><svg class="icon"><use href="#i-copy"/></svg></button>
+          </div>
+          <p class="note" id="key-note">保存后无法在此查看密钥，请先复制到另一台电脑。</p>
+          <h2 class="divider">本机设置</h2>
+          <label for="name">设备名称</label>
+          <input id="name" maxlength="128" type="text" required autocomplete="off" placeholder="如：办公室电脑">
+          <div class="pair"><h3>共享本机打印机</h3><button id="scan" class="link" type="button"><svg class="icon"><use href="#i-refresh"/></svg>重新检测</button></div>
+          <div id="local"></div>
+          <p class="note" id="printer-hint">仅发送文件时无需勾选。请只与信任的人共享令牌和密钥。</p>
+          <div id="config-error" role="alert" class="alert" hidden></div>
+          <button class="primary" type="submit" id="save">保存并连接</button>
+        </fieldset>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="heading">
+        <h1>远程打印</h1>
+        <button type="button" id="device" class="link" title="管理本机共享"><svg class="icon"><use href="#i-computer"/></svg><span></span></button>
+      </div>
+      <form id="composer" class="card">
+        <div id="drop">
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+          <button type="button" id="pick">
+            <svg class="art" aria-hidden="true"><use href="#i-art"/></svg>
+            <strong>拖放 PDF 到这里</strong>
+            <span>或<span class="browse">点击选择文件</span>，最大 25 MB</span>
+          </button>
+          <div id="chosen" hidden>
+            <div class="file-icon">PDF</div>
+            <strong id="filename"></strong>
+            <span id="size"></span>
+            <button type="button" id="remove" class="link">移除文件</button>
+          </div>
+        </div>
+        <div id="options">
+          <label for="dest">目标打印机</label>
+          <div class="select">
+            <svg class="icon"><use href="#i-print"/></svg>
+            <select id="dest" required></select>
+            <svg class="icon"><use href="#i-down"/></svg>
+          </div>
+          <p id="dest-hint" class="note"></p>
+          <div class="pair qty">
+            <label for="copies">打印份数</label>
+            <div class="stepper">
+              <button type="button" class="square" id="less" aria-label="减少一份"><svg class="icon"><use href="#i-minus"/></svg></button>
+              <input id="copies" type="number" inputmode="numeric" min="1" max="99" value="1" required>
+              <button type="button" class="square" id="more" aria-label="增加一份"><svg class="icon"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+          <button class="primary" id="print" type="submit" disabled><svg class="icon"><use href="#i-print"/></svg><span>发送打印</span></button>
+          <div class="note encrypted"><svg class="icon"><use href="#i-lock"/></svg>PDF 内容端到端加密</div>
+        </div>
+      </form>
+      <details id="ipp" class="card" hidden>
+        <summary>在系统打印窗口中使用此打印机</summary>
+        <p>在 macOS 或 Linux 上，使用下方 IPP 地址添加打印机。也可以直接在终端运行添加命令。打印时请保持印桥运行。</p>
+        <label for="address">IPP 地址</label>
+        <div class="box"><input readonly id="address" aria-label="IPP 地址"><button id="copy-ipp" class="secondary" type="button"><svg class="icon"><use href="#i-copy"/></svg>复制</button></div>
+        <label for="command">添加命令（需要 CUPS 和管理员权限）</label>
+        <div class="box"><input readonly id="command"><button id="copy-command" class="secondary" type="button"><svg class="icon"><use href="#i-copy"/></svg>复制</button></div>
+        <p class="note" id="queue-help"></p>
+      </details>
+      <div class="heading">
+        <h2>打印记录</h2>
+        <button class="link" id="refresh" type="button"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button>
+      </div>
+      <section class="card" id="history">
+        <div id="empty"><svg class="icon"><use href="#i-history"/></svg>暂无打印任务</div>
+        <div id="jobs"></div>
+      </section>
+      <p class="note" id="disclaimer" hidden>“已提交”表示已交给系统打印队列，实际出纸情况请在打印机上确认。</p>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

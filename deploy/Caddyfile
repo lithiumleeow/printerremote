@@ -1,0 +1,6 @@
+{$DOMAIN} {
+    request_body {
+        max_size 36MB
+    }
+    reverse_proxy relay:8080
+}

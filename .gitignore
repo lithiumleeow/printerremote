@@ -1,0 +1,7 @@
+.env
+/dist/
+/data/
+/bin/
+*.log
+.DS_Store
+deploy/bin/

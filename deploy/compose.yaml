@@ -1,0 +1,35 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      RELAY_TOKEN: ${RELAY_TOKEN:?Run setup.sh first}
+    volumes:
+      - queue:/data
+    ports:
+      - "127.0.0.1:${LOCAL_PORT:-18632}:8080"
+  https:
+    image: caddy:2-alpine
+    profiles: [public]
+    restart: unless-stopped
+    depends_on:
+      relay:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      NO_PROXY: relay,localhost,127.0.0.1
+      no_proxy: relay,localhost,127.0.0.1
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  queue:
+  certificates:
+  config:
